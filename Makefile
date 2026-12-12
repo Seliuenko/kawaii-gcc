@@ -27,6 +27,13 @@ src/zh_TW-kawaii.po: src/zh-origin.po src/zh_TW-kawaii-patch.po
 check: src/kawaii-cxx-patch.po src/zh_CN-kawaii-patch.po
 	msgfmt -c --statistics -o /dev/null src/kawaii-cxx-patch.po
 	msgfmt -c --statistics -o /dev/null src/zh_CN-kawaii-patch.po
+	python3 tools/po_lint.py src/kawaii-cxx-patch.po
+	# C 层是历史遗留，63 条格式错配还没修，先只报告不阻断
+	python3 tools/po_lint.py src/zh_CN-kawaii-patch.po --warn-only
+
+# 全库体检（上游历史债很多，只报告不阻断）
+lint-all:
+	python3 tools/po_lint.py src/zh_CN-kawaii.po --warn-only --limit 5
 
 clean:
 	rm -f src/zh_CN-kawaii.po src/zh_TW-kawaii.po

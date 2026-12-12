@@ -1,0 +1,31 @@
+# kawaii-gcc — C++ frontend (cp/) 词条层
+#
+# 这一层只放 C++ 侧的词条，与 zh_CN-kawaii-patch.po（C/通用）分开：
+#   - 上游同步时不会互相踩
+#   - 出问题可以整层回滚（删掉这层就退回纯中文）
+#
+# 铁律（踩过的坑）：
+#   1. msgid 必须和本机 GCC 的字符串逐字节一致，否则永远不命中。
+#      取材办法：LC_ALL=C g++ 编译坏样本，输出里的英文就是 msgid 的近似；
+#      带 %qT/%qD/%qE 这类参数的，去 src/base-zh_CN-gcc16.po 里找。
+#   2. 不要写 fuzzy 标记 —— fuzzy 会被 msgfmt 丢掉，等于没写。
+#   3. %< %qT %q#T %qD %qE %qS %A %r%s:%d:%R 这些是 GCC 自己的格式指令，
+#      必须原样保留、个数一致、顺序别动。msgfmt -c 会检查这个。
+#   4. 模板相关的 note 链是「从下往上读」，语序别乱改，卖萌要克制。
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: kawaii-gcc cxx layer\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+# ---- 示例（已验证生效，随便改随便删，当模板用） ----
+
+msgid "%q#T has no member named %qE"
+msgstr "呜…%q#T 里没有叫 %qE 的成员呢，你是不是记错名字了？"
+
+msgid "conversion from %qH to non-scalar type %qI requested"
+msgstr "想从 %qH 直接变成 %qI 这种非标量类型是不行的啦～"

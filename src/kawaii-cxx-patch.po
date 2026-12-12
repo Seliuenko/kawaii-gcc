@@ -29,3 +29,192 @@ msgstr "呜…%q#T 里没有叫 %qE 的成员呢，你是不是记错名字了�
 
 msgid "conversion from %qH to non-scalar type %qI requested"
 msgstr "想从 %qH 直接变成 %qI 这种非标量类型是不行的啦～"
+
+# ---- 术语修正层 ----
+# 来源: docs/TODO-cxx-terminology.md（gcc 9.1 上游译文与 C++ 术语/标准年份错位）
+# 这里只保证「说对话」，卖萌语气留给业务层自己写。
+
+msgid "Generate C++ Module dependency information."
+msgstr "生成 C++ 模块的依赖信息。"
+
+msgid "Enable support for C++ concepts."
+msgstr "启用对 C++ 概念（concepts）的支持。"
+
+msgid "Enable C++14 sized deallocation support."
+msgstr "启用 C++14 的大小感知释放（sized deallocation）支持。"
+
+msgid "Conform to the ISO 2014 C++ standard."
+msgstr "遵循 ISO 2014 C++ 标准。"
+
+msgid "Conform to the ISO 2017 C++ standard."
+msgstr "遵循 ISO 2017 C++ 标准。"
+
+msgid "Conform to the ISO 2020 C++ standard (experimental and incomplete support)."
+msgstr "遵循 ISO 2020 C++ 标准（试验性质，支持不完整）。"
+
+msgid "Conform to the ISO 2023 C++ draft standard (experimental and incomplete support)."
+msgstr "遵循 ISO 2023 C++ 标准草案（试验性质，支持不完整）。"
+
+msgid "Conform to the ISO 2017 C standard (published in 2018)."
+msgstr "遵循 ISO 2017 C 标准（2018 年发布）。"
+
+msgid "Conform to the ISO 2011 C++ standard with GNU extensions."
+msgstr "遵循 ISO 2011 C++ 标准，并支持 GNU 扩展。"
+
+msgid "Conform to the ISO 2014 C++ standard with GNU extensions."
+msgstr "遵循 ISO 2014 C++ 标准，并支持 GNU 扩展。"
+
+msgid "Conform to the ISO 2017 C++ standard with GNU extensions."
+msgstr "遵循 ISO 2017 C++ 标准，并支持 GNU 扩展。"
+
+msgid "Conform to the ISO 2020 C++ standard with GNU extensions (experimental and incomplete support)."
+msgstr "遵循 ISO 2020 C++ 标准，并支持 GNU 扩展（试验性质，支持不完整）。"
+
+msgid "Conform to the ISO 2023 C++ draft standard with GNU extensions (experimental and incomplete support)."
+msgstr "遵循 ISO 2023 C++ 标准草案，并支持 GNU 扩展（试验性质，支持不完整）。"
+
+msgid "Conform to the ISO 2011 C standard with GNU extensions."
+msgstr "遵循 ISO 2011 C 标准，并支持 GNU 扩展。"
+
+msgid "Conform to the ISO 2017 C standard (published in 2018) with GNU extensions."
+msgstr "遵循 ISO 2017 C 标准（2018 年发布），并支持 GNU 扩展。"
+
+msgid "The version of the C++ ABI in use."
+msgstr "正在使用的 C++ ABI 版本。"
+
+msgid "Check the return value of new in C++."
+msgstr "在 C++ 中检查 new 的返回值。"
+
+msgid "unknown C++ standard %qs"
+msgstr "未知的 C++ 标准 %qs"
+
+msgid "type %qT (typedef of %qT) violates the C++ One Definition Rule"
+msgstr "类型%qT（%qT 的 typedef）违反了 C++ 单一定义规则（ODR）"
+
+msgid "type %qT violates the C++ One Definition Rule"
+msgstr "类型%qT违反了 C++ 单一定义规则（ODR）"
+
+msgid "type %qT itself violates the C++ One Definition Rule"
+msgstr "类型%qT自身违反了 C++ 单一定义规则（ODR）"
+
+msgid "type %qs violates the C++ One Definition Rule"
+msgstr "类型%qs违反了 C++ 单一定义规则（ODR）"
+
+msgid "%<#pragma scalar_storage_order%> is not supported for C++"
+msgstr "%<#pragma scalar_storage_order%>不支持 C++"
+
+msgid "comparison between two arrays is deprecated in C++20"
+msgstr "在 C++20 中，两个数组之间的比较已被弃用"
+
+msgid "ISO C++ forbids omitting the middle term of a %<?:%> expression"
+msgstr "ISO C++ 不允许省略%<?:%>表达式的中间项"
+
+msgid "%qD is a usual (non-placement) deallocation function in C++14 (or with %<-fsized-deallocation%>)"
+msgstr "%qD在 C++14 中是普通的（非 placement）释放函数（或使用了%<-fsized-deallocation%>）"
+
+msgid "in C++98 %q+D may not be static because it is a member of a union"
+msgstr "在 C++98 中，%q+D不能是静态的，因为它是联合的成员"
+
+msgid "lambda-expression is not a constant expression before C++17"
+msgstr "在 C++17 之前，lambda 表达式不是常量表达式"
+
+msgid "virtual functions cannot be %<constexpr%> before C++20"
+msgstr "在 C++20 之前，虚函数不能是%<constexpr%>"
+
+msgid "in C++11 destructors default to %<noexcept%>"
+msgstr "在 C++11 中，析构函数默认是%<noexcept%>"
+
+msgid "ISO C++17 does not allow %<register%> storage class specifier"
+msgstr "ISO C++17 不允许%<register%>存储类说明符"
+
+msgid "ISO C++ forbids zero-size array %qD"
+msgstr "ISO C++ 不允许大小为 0 的数组%qD"
+
+msgid "ISO C++ forbids flexible array member %qs"
+msgstr "ISO C++ 不允许柔性数组成员%qs"
+
+msgid "ISO C++ forbids flexible array members"
+msgstr "ISO C++ 不允许柔性数组成员"
+
+msgid "C++11 auto only available with %<-std=c++11%> or %<-std=gnu++11%>"
+msgstr "C++11 的 auto 只在%<-std=c++11%>或%<-std=gnu++11%>下可用"
+
+msgid "C++11 attributes only available with %<-std=c++11%> or %<-std=gnu++11%>"
+msgstr "C++11 的属性只在%<-std=c++11%>或%<-std=gnu++11%>下可用"
+
+msgid "C++ modules are incompatible with traditional preprocessing"
+msgstr "C++ 模块与传统预处理方式不兼容"
+
+msgid "identifier %qE is a keyword in C++11"
+msgstr "标识符%qE在 C++11 中是关键字"
+
+msgid "identifier %qE is a keyword in C++20"
+msgstr "标识符%qE在 C++20 中是关键字"
+
+msgid "ISO C++ forbids using a floating-point literal in a constant-expression"
+msgstr "ISO C++ 不允许在常量表达式中使用浮点字面量"
+
+msgid "C++11 %<constexpr%> only available with %<-std=c++11%> or %<-std=gnu++11%>"
+msgstr "C++11 的%<constexpr%>只在%<-std=c++11%>或%<-std=gnu++11%>下可用"
+
+msgid "C++11 %<noexcept%> only available with %<-std=c++11%> or %<-std=gnu++11%>"
+msgstr "C++11 的%<noexcept%>只在%<-std=c++11%>或%<-std=gnu++11%>下可用"
+
+msgid "C++20 %qE only available with %<-fmodules-ts%>"
+msgstr "C++20 的%qE只在%<-fmodules-ts%>下可用"
+
+msgid "C++11 %<thread_local%> only available with %<-std=c++11%> or %<-std=gnu++11%>"
+msgstr "C++11 的%<thread_local%>只在%<-std=c++11%>或%<-std=gnu++11%>下可用"
+
+msgid "C++20 %<constinit%> only available with %<-std=c++20%> or %<-std=gnu++20%>"
+msgstr "C++20 的%<constinit%>只在%<-std=c++20%>或%<-std=gnu++20%>下可用"
+
+msgid "%<>>%> operator is treated as two right angle brackets in C++11"
+msgstr "在 C++11 中，%<>>%>运算符被当作两个右尖括号"
+
+msgid "the %<bool%> keyword is not allowed in a C++20 concept definition"
+msgstr "C++20 的概念定义中不允许使用%<bool%>关键字"
+
+msgid "%<auto%> changes meaning in C++11; please remove it"
+msgstr "%<auto%>在 C++11 中含义有变化；请删除它"
+
+msgid "C++ designated initializers only available with %<-std=c++20%> or %<-std=gnu++20%>"
+msgstr "C++ 指定初始化器只在%<-std=c++20%>或%<-std=gnu++20%>下可用"
+
+msgid "in C++03 a class-key must be used when declaring a friend"
+msgstr "在 C++03 中声明友元时必须使用 class-key"
+
+msgid "ISO C++17 does not allow dynamic exception specifications"
+msgstr "ISO C++17 不允许动态异常说明"
+
+msgid "dynamic exception specifications are deprecated in C++11"
+msgstr "动态异常说明在 C++11 中已被弃用"
+
+msgid "in C++98 %<template%> (as a disambiguator) is only allowed within templates"
+msgstr "在 C++98 中，%<template%>（用于消歧义）只允许出现在模板内部"
+
+msgid "template specialization of %qD not allowed by ISO C++"
+msgstr "ISO C++ 不允许对%qD进行模板特化"
+
+msgid "%qE is not a valid template argument of type %qT in C++98 because %qD does not have external linkage"
+msgstr "在 C++98 中，%qE不是类型%qT的有效模板实参，因为%qD没有外部链接"
+
+msgid "ISO C++ %qE attribute does not apply to functions; treating as %<[[gnu::%E]]%>"
+msgstr "ISO C++ 的%qE属性不适用于函数；按%<[[gnu::%E]]%>处理"
+
+msgid "ISO C++ forbids converting a string constant to %qT"
+msgstr "ISO C++ 不允许将字符串常量转换为%qT"
+
+msgid "narrowing conversion of %qE from %qH to %qI is ill-formed in C++11"
+msgstr "在 C++11 中，将%qE从%qH窄化为%qI是无效的"
+
+msgid " the expression has a constant value but is not a C++ constant-expression"
+msgstr " 该表达式有常量值，但不是 C++ 常量表达式"
+
+msgid "pointer-to-member-function type %qT requires an lvalue before C++20"
+msgstr "在 C++20 之前，成员函数指针类型%qT需要一个左值"
+
+msgid "%qD violates the C++ One Definition Rule"
+msgstr "%qD违反了 C++ 单一定义规则（ODR）"
+msgid "-fdump-cxx-spec=<filename>\tWrite all declarations as C++ code to <filename>."
+msgstr "-fdump-cxx-spec=<文件名>\t将所有声明以 C++ 代码写入 <文件名>。"

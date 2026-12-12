@@ -1,36 +1,240 @@
+# kawaii-gcc — C++ frontend (cp/) 词条层
+#
+# 这一层只放 C++ 侧的词条，与 zh_CN-kawaii-patch.po（C/通用）分开：
+#   - 上游同步时不会互相踩
+#   - 出问题可以整层回滚（删掉这层就退回纯中文）
+#
+# 铁律（踩过的坑）：
+#   1. msgid 必须和本机 GCC 的字符串逐字节一致，否则永远不命中。
+#      取材办法：LC_ALL=C g++ 编译坏样本，输出里的英文就是 msgid 的近似；
+#      带 %qT/%qD/%qE 这类参数的，去 src/base-zh_CN-gcc16.po 里找。
+#   2. 不要写 fuzzy 标记 —— fuzzy 会被 msgfmt 丢掉，等于没写。
+#   3. %< %qT %q#T %qD %qE %qS %A %r%s:%d:%R 这些是 GCC 自己的格式指令，
+#      必须原样保留、个数一致、顺序别动。msgfmt -c 会检查这个。
+#   4. 模板相关的 note 链是「从下往上读」，语序别乱改，卖萌要克制。
+#
 msgid ""
 msgstr ""
-"Project-Id-Version: gcc 13.1-b20230409\n"
-"Report-Msgid-Bugs-To: https://gcc.gnu.org/bugs/\n"
-"POT-Creation-Date: 2023-07-26 18:38+0000\n"
-"PO-Revision-Date: 2023-04-13 22:07-0400\n"
-"Last-Translator: Boyuan Yang <073plan@gmail.com>\n"
-"Language-Team: Chinese (simplified) <i18n-zh@googlegroups.com>\n"
+"Project-Id-Version: kawaii-gcc cxx layer\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Bugs: Report translation errors to the Language-Team address.\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Poedit 2.4.3\n"
+
+# ---- 示例（已验证生效，随便改随便删，当模板用） ----
+msgid "%q#T has no member named %qE"
+msgstr "呜…%q#T 里没有叫 %qE 的成员呢，你是不是记错名字了？"
+
+msgid "conversion from %qH to non-scalar type %qI requested"
+msgstr "想从 %qH 直接变成 %qI 这种非标量类型是不行的啦～"
+
+# ---- 术语修正层 ----
+# 来源: docs/TODO-cxx-terminology.md（gcc 9.1 上游译文与 C++ 术语/标准年份错位）
+# 这里只保证「说对话」，卖萌语气留给业务层自己写。
+msgid "Generate C++ Module dependency information."
+msgstr "生成 C++ 模块的依赖信息。"
+
+msgid "Enable support for C++ concepts."
+msgstr "启用对 C++ 概念（concepts）的支持。"
+
+msgid "Enable C++14 sized deallocation support."
+msgstr "启用 C++14 的大小感知释放（sized deallocation）支持。"
+
+msgid "Conform to the ISO 2014 C++ standard."
+msgstr "遵循 ISO 2014 C++ 标准。"
+
+msgid "Conform to the ISO 2017 C++ standard."
+msgstr "遵循 ISO 2017 C++ 标准。"
+
+msgid "Conform to the ISO 2020 C++ standard (experimental and incomplete support)."
+msgstr "遵循 ISO 2020 C++ 标准（试验性质，支持不完整）。"
+
+msgid "Conform to the ISO 2023 C++ draft standard (experimental and incomplete support)."
+msgstr "遵循 ISO 2023 C++ 标准草案（试验性质，支持不完整）。"
+
+msgid "Conform to the ISO 2017 C standard (published in 2018)."
+msgstr "遵循 ISO 2017 C 标准（2018 年发布）。"
+
+msgid "Conform to the ISO 2011 C++ standard with GNU extensions."
+msgstr "遵循 ISO 2011 C++ 标准，并支持 GNU 扩展。"
+
+msgid "Conform to the ISO 2014 C++ standard with GNU extensions."
+msgstr "遵循 ISO 2014 C++ 标准，并支持 GNU 扩展。"
+
+msgid "Conform to the ISO 2017 C++ standard with GNU extensions."
+msgstr "遵循 ISO 2017 C++ 标准，并支持 GNU 扩展。"
+
+msgid "Conform to the ISO 2020 C++ standard with GNU extensions (experimental and incomplete support)."
+msgstr "遵循 ISO 2020 C++ 标准，并支持 GNU 扩展（试验性质，支持不完整）。"
+
+msgid "Conform to the ISO 2023 C++ draft standard with GNU extensions (experimental and incomplete support)."
+msgstr "遵循 ISO 2023 C++ 标准草案，并支持 GNU 扩展（试验性质，支持不完整）。"
+
+msgid "Conform to the ISO 2011 C standard with GNU extensions."
+msgstr "遵循 ISO 2011 C 标准，并支持 GNU 扩展。"
+
+msgid "Conform to the ISO 2017 C standard (published in 2018) with GNU extensions."
+msgstr "遵循 ISO 2017 C 标准（2018 年发布），并支持 GNU 扩展。"
+
+msgid "The version of the C++ ABI in use."
+msgstr "正在使用的 C++ ABI 版本。"
+
+msgid "Check the return value of new in C++."
+msgstr "在 C++ 中检查 new 的返回值。"
+
+msgid "unknown C++ standard %qs"
+msgstr "未知的 C++ 标准 %qs"
+
+msgid "type %qT (typedef of %qT) violates the C++ One Definition Rule"
+msgstr "类型%qT（%qT 的 typedef）违反了 C++ 单一定义规则（ODR）"
+
+msgid "type %qT violates the C++ One Definition Rule"
+msgstr "类型%qT违反了 C++ 单一定义规则（ODR）"
+
+msgid "type %qT itself violates the C++ One Definition Rule"
+msgstr "类型%qT自身违反了 C++ 单一定义规则（ODR）"
+
+msgid "type %qs violates the C++ One Definition Rule"
+msgstr "类型%qs违反了 C++ 单一定义规则（ODR）"
+
+msgid "%<#pragma scalar_storage_order%> is not supported for C++"
+msgstr "%<#pragma scalar_storage_order%>不支持 C++"
+
+msgid "comparison between two arrays is deprecated in C++20"
+msgstr "在 C++20 中，两个数组之间的比较已被弃用"
+
+msgid "ISO C++ forbids omitting the middle term of a %<?:%> expression"
+msgstr "ISO C++ 不允许省略%<?:%>表达式的中间项"
+
+msgid "%qD is a usual (non-placement) deallocation function in C++14 (or with %<-fsized-deallocation%>)"
+msgstr "%qD在 C++14 中是普通的（非 placement）释放函数（或使用了%<-fsized-deallocation%>）"
+
+msgid "in C++98 %q+D may not be static because it is a member of a union"
+msgstr "在 C++98 中，%q+D不能是静态的，因为它是联合的成员"
+
+msgid "lambda-expression is not a constant expression before C++17"
+msgstr "在 C++17 之前，lambda 表达式不是常量表达式"
+
+msgid "virtual functions cannot be %<constexpr%> before C++20"
+msgstr "在 C++20 之前，虚函数不能是%<constexpr%>"
+
+msgid "in C++11 destructors default to %<noexcept%>"
+msgstr "在 C++11 中，析构函数默认是%<noexcept%>"
+
+msgid "ISO C++17 does not allow %<register%> storage class specifier"
+msgstr "ISO C++17 不允许%<register%>存储类说明符"
+
+msgid "ISO C++ forbids zero-size array %qD"
+msgstr "ISO C++ 不允许大小为 0 的数组%qD"
+
+msgid "ISO C++ forbids flexible array member %qs"
+msgstr "ISO C++ 不允许柔性数组成员%qs"
+
+msgid "ISO C++ forbids flexible array members"
+msgstr "ISO C++ 不允许柔性数组成员"
+
+msgid "C++11 auto only available with %<-std=c++11%> or %<-std=gnu++11%>"
+msgstr "C++11 的 auto 只在%<-std=c++11%>或%<-std=gnu++11%>下可用"
+
+msgid "C++11 attributes only available with %<-std=c++11%> or %<-std=gnu++11%>"
+msgstr "C++11 的属性只在%<-std=c++11%>或%<-std=gnu++11%>下可用"
+
+msgid "C++ modules are incompatible with traditional preprocessing"
+msgstr "C++ 模块与传统预处理方式不兼容"
+
+msgid "identifier %qE is a keyword in C++11"
+msgstr "标识符%qE在 C++11 中是关键字"
+
+msgid "identifier %qE is a keyword in C++20"
+msgstr "标识符%qE在 C++20 中是关键字"
+
+msgid "ISO C++ forbids using a floating-point literal in a constant-expression"
+msgstr "ISO C++ 不允许在常量表达式中使用浮点字面量"
+
+msgid "C++11 %<constexpr%> only available with %<-std=c++11%> or %<-std=gnu++11%>"
+msgstr "C++11 的%<constexpr%>只在%<-std=c++11%>或%<-std=gnu++11%>下可用"
+
+msgid "C++11 %<noexcept%> only available with %<-std=c++11%> or %<-std=gnu++11%>"
+msgstr "C++11 的%<noexcept%>只在%<-std=c++11%>或%<-std=gnu++11%>下可用"
+
+msgid "C++20 %qE only available with %<-fmodules-ts%>"
+msgstr "C++20 的%qE只在%<-fmodules-ts%>下可用"
+
+msgid "C++11 %<thread_local%> only available with %<-std=c++11%> or %<-std=gnu++11%>"
+msgstr "C++11 的%<thread_local%>只在%<-std=c++11%>或%<-std=gnu++11%>下可用"
+
+msgid "C++20 %<constinit%> only available with %<-std=c++20%> or %<-std=gnu++20%>"
+msgstr "C++20 的%<constinit%>只在%<-std=c++20%>或%<-std=gnu++20%>下可用"
+
+msgid "%<>>%> operator is treated as two right angle brackets in C++11"
+msgstr "在 C++11 中，%<>>%>运算符被当作两个右尖括号"
+
+msgid "the %<bool%> keyword is not allowed in a C++20 concept definition"
+msgstr "C++20 的概念定义中不允许使用%<bool%>关键字"
+
+msgid "%<auto%> changes meaning in C++11; please remove it"
+msgstr "%<auto%>在 C++11 中含义有变化；请删除它"
+
+msgid "C++ designated initializers only available with %<-std=c++20%> or %<-std=gnu++20%>"
+msgstr "C++ 指定初始化器只在%<-std=c++20%>或%<-std=gnu++20%>下可用"
+
+msgid "in C++03 a class-key must be used when declaring a friend"
+msgstr "在 C++03 中声明友元时必须使用 class-key"
+
+msgid "ISO C++17 does not allow dynamic exception specifications"
+msgstr "ISO C++17 不允许动态异常说明"
+
+msgid "dynamic exception specifications are deprecated in C++11"
+msgstr "动态异常说明在 C++11 中已被弃用"
+
+msgid "in C++98 %<template%> (as a disambiguator) is only allowed within templates"
+msgstr "在 C++98 中，%<template%>（用于消歧义）只允许出现在模板内部"
+
+msgid "template specialization of %qD not allowed by ISO C++"
+msgstr "ISO C++ 不允许对%qD进行模板特化"
+
+msgid "%qE is not a valid template argument of type %qT in C++98 because %qD does not have external linkage"
+msgstr "在 C++98 中，%qE不是类型%qT的有效模板实参，因为%qD没有外部链接"
+
+msgid "ISO C++ %qE attribute does not apply to functions; treating as %<[[gnu::%E]]%>"
+msgstr "ISO C++ 的%qE属性不适用于函数；按%<[[gnu::%E]]%>处理"
+
+msgid "ISO C++ forbids converting a string constant to %qT"
+msgstr "ISO C++ 不允许将字符串常量转换为%qT"
+
+msgid "narrowing conversion of %qE from %qH to %qI is ill-formed in C++11"
+msgstr "在 C++11 中，将%qE从%qH窄化为%qI是无效的"
+
+msgid " the expression has a constant value but is not a C++ constant-expression"
+msgstr " 该表达式有常量值，但不是 C++ 常量表达式"
+
+msgid "pointer-to-member-function type %qT requires an lvalue before C++20"
+msgstr "在 C++20 之前，成员函数指针类型%qT需要一个左值"
+
+msgid "%qD violates the C++ One Definition Rule"
+msgstr "%qD违反了 C++ 单一定义规则（ODR）"
+
+msgid "-fdump-cxx-spec=<filename>\tWrite all declarations as C++ code to <filename>."
+msgstr "-fdump-cxx-spec=<文件名>\t将所有声明以 C++ 代码写入 <文件名>。"
 
 msgid "function not considered for inlining"
 msgstr "我才不会考虑内联函数喵~(快放弃传统inline啊笨蛋！)"
 
 msgid "invalid conversion from type %<bfloat16_t%>"
-msgstr "从%<__fpreg%>的转换是无效的喵~"
+msgstr "从%<bfloat16_t%>的转换是无效的喵~"
 
 msgid "invalid conversion from %<__fpreg%>"
 msgstr "从%<__fpreg%>的转换是无效的喵~"
 
 msgid "invalid conversion from type %<__vector_quad%>"
-msgstr "从%<__fpreg%>的转换是无效的喵~"
+msgstr "从%<__vector_quad%>的转换是无效的喵~"
 
 msgid "invalid conversion to type %<__vector_quad%>"
-msgstr "向%<__fpreg%>的转换是无效的喵~"
+msgstr "向%<__vector_quad%>的转换是无效的喵~"
 
 msgid "invalid conversion from type %<__vector_pair%>"
-msgstr "从%<__fpreg%>的转换是无效的喵~"
+msgstr "从%<__vector_pair%>的转换是无效的喵~"
 
 msgid "expected %<;%>"
 msgstr "需要%<;%>，请添加上它并对它道歉！"
@@ -79,7 +283,7 @@ msgid "expected %<}%>"
 msgstr "需要 %<}%>，请添加上它并对它道歉！"
 
 msgid "expected %<else%>"
-msgstr "需要%<delete%>，请添加上它并对它道歉！"
+msgstr "需要%<else%>，请添加上它并对它道歉！"
 
 msgid "expected %<#pragma omp section%> or %<}%>"
 msgstr "需要%<#pragma omp section%>或%<}%>，请添加上它并对它道歉！"
@@ -1231,13 +1435,28 @@ msgid "%s: some warnings being treated as errors"
 msgstr "%s：如你所愿，有些警告被当作是错误喵！"
 
 msgid "%qE requires a %<declare%> directive for use in a %<routine%> function"
-msgstr "%qE未声明(第一次使用居然不声明？杂鱼～）"
+msgstr "%qE未声明（第一次使用居然不声明？杂鱼～）"
 
 msgid "Convert function return to call and return thunk."
 msgstr "函数是不能返回它自身的呢"
 
 msgid "invalid memory model %wi for %qD"
 msgstr "%2$qE的第 %1$d 个实参类型不能被强行兼容喵！会坏掉的喵！"
+
+msgid "Assigning value other than 0 or 1 to LOGICAL has undefined result at %L"
+msgstr "喂喂，你居然敢在 %L 给 LOGICAL 赋 0 或 1 以外的值？真是愚蠢啊！这种操作可是未定义的哦！"
+
+msgid "COMMON %qs at %L does not exist"
+msgstr "哈？%L 这里的 COMMON 竟然不存在？不会吧不会吧，你不会连这个都搞丢了吧？"
+
+msgid "COMMON %qs at %L requires %d bytes of padding; reorder elements or use %<-fno-align-commons%>"
+msgstr "什么啊，在 %L 还要填充 %d 字节？这排布方式有够蠢的，重排一下啊，还是说你不会？"
+
+msgid "Unused PRIVATE module variable %qs declared at %L"
+msgstr "居然在 %L 声明了变量 %qs，结果完全没用？你是打算给编译器看笑话吗？"
+
+msgid "Return value of function %qs at %L not set"
+msgstr "你这函数 %qs 在 %L 居然没设置返回值？咋了，不会写函数还是写了个寂寞？"
 
 #: cif-code.def:43
 msgid "caller is not optimized"
@@ -1375,8 +1594,7 @@ msgid "rdynamic is not supported"
 msgstr "不支持 rdynamic"
 
 #: config/dragonfly.h:76 config/i386/freebsd.h:82 config/i386/freebsd64.h:35
-#: config/ia64/freebsd.h:26 config/rs6000/sysv4.h:758
-#: config/sparc/freebsd.h:45
+#: config/ia64/freebsd.h:26 config/rs6000/sysv4.h:758 config/sparc/freebsd.h:45
 #, fuzzy
 msgid "consider using '-pg' instead of '-p' with gprof(1)"
 msgstr "与 gprof(1) 一起使用时请考虑使用‘-pg’以代替‘-p’"
@@ -1466,18 +1684,16 @@ msgstr "您需要一个 C 启动文件来表示 -msys-crt0="
 
 #: config/pa/pa-hpux10.h:102 config/pa/pa-hpux10.h:105
 #: config/pa/pa-hpux10.h:113 config/pa/pa-hpux10.h:116
-#: config/pa/pa-hpux11.h:134 config/pa/pa-hpux11.h:137
-#: config/pa/pa64-hpux.h:29 config/pa/pa64-hpux.h:32 config/pa/pa64-hpux.h:41
-#: config/pa/pa64-hpux.h:44
+#: config/pa/pa-hpux11.h:134 config/pa/pa-hpux11.h:137 config/pa/pa64-hpux.h:29
+#: config/pa/pa64-hpux.h:32 config/pa/pa64-hpux.h:41 config/pa/pa64-hpux.h:44
 #, fuzzy
 msgid "warning: consider linking with '-static' as system libraries with"
 msgstr "警告： 考虑将 '-static' 作为系统库链接和"
 
 #: config/pa/pa-hpux10.h:103 config/pa/pa-hpux10.h:106
 #: config/pa/pa-hpux10.h:114 config/pa/pa-hpux10.h:117
-#: config/pa/pa-hpux11.h:135 config/pa/pa-hpux11.h:138
-#: config/pa/pa64-hpux.h:30 config/pa/pa64-hpux.h:33 config/pa/pa64-hpux.h:42
-#: config/pa/pa64-hpux.h:45
+#: config/pa/pa-hpux11.h:135 config/pa/pa-hpux11.h:138 config/pa/pa64-hpux.h:30
+#: config/pa/pa64-hpux.h:33 config/pa/pa64-hpux.h:42 config/pa/pa64-hpux.h:45
 msgid "  profiling support are only provided in archive format"
 msgstr "取样支持只支持存档格式"
 
@@ -2362,12 +2578,6 @@ msgstr "与 -M 类似但是忽略系统头文件"
 #| msgid "Like -MD but ignore system header files"
 msgid "Like -MD but ignore system header files."
 msgstr "与 -MD 类似但是忽略系统头文件"
-
-#: c-family/c.opt:241
-#, fuzzy, no-c-format
-#| msgid "Generate run time type descriptor information"
-msgid "Generate C++ Module dependency information."
-msgstr "生成运行时类型描述信息"
 
 #: c-family/c.opt:249
 #, fuzzy, no-c-format
@@ -3795,11 +4005,6 @@ msgstr ""
 msgid "Enable the char8_t fundamental type and use it as the type for UTF-8 string and character literals."
 msgstr ""
 
-#: c-family/c.opt:1607
-#, fuzzy, no-c-format
-msgid "Enable support for C++ concepts."
-msgstr "启用支持用于 GNU transactional 内存"
-
 #: c-family/c.opt:1611
 #, fuzzy, no-c-format
 #| msgid "Warn about features not present in traditional C"
@@ -4254,11 +4459,6 @@ msgstr "没有给定“signed”或“unsigned”时将位段视作有符号的"
 msgid "Make \"char\" signed by default."
 msgstr "使“char”类型默认为有符号"
 
-#: c-family/c.opt:2053
-#, fuzzy, no-c-format
-msgid "Enable C++14 sized deallocation support."
-msgstr "启用硬件十进制浮点支持"
-
 #: c-family/c.opt:2060
 #, no-c-format
 msgid "-fsso-struct=[big-endian|little-endian|native]\tSet the default scalar storage order."
@@ -4480,34 +4680,10 @@ msgstr "遵循 ISO 1998 C++ 标准于 2003 年的技术勘误版本"
 msgid "Conform to the ISO 2011 C++ standard."
 msgstr "遵循 ISO 2011 C++ 标准"
 
-#: c-family/c.opt:2290
-#, fuzzy, no-c-format
-#| msgid "Conform to the ISO 2011 C++ standard"
-msgid "Conform to the ISO 2014 C++ standard."
-msgstr "遵循 ISO 2011 C++ 标准"
-
 #: c-family/c.opt:2294
 #, fuzzy, no-c-format
 msgid "Deprecated in favor of -std=c++17."
 msgstr "已弃用，请改用 -std=gnu99"
-
-#: c-family/c.opt:2298
-#, fuzzy, no-c-format
-#| msgid "Conform to the ISO 2011 C++ standard"
-msgid "Conform to the ISO 2017 C++ standard."
-msgstr "遵循 ISO 2011 C++ 标准"
-
-#: c-family/c.opt:2302 c-family/c.opt:2306
-#, fuzzy, no-c-format
-#| msgid "Conform to the ISO 2017(?) C++ draft standard (experimental and incomplete support)"
-msgid "Conform to the ISO 2020 C++ standard (experimental and incomplete support)."
-msgstr "遵循 ISO 2017(?) C++ 标准草案(试验性质的不完全支持)"
-
-#: c-family/c.opt:2310 c-family/c.opt:2314
-#, fuzzy, no-c-format
-#| msgid "Conform to the ISO 2017(?) C++ draft standard (experimental and incomplete support)"
-msgid "Conform to the ISO 2023 C++ draft standard (experimental and incomplete support)."
-msgstr "遵循 ISO 2017(?) C++ 标准草案(试验性质的不完全支持)"
 
 #: c-family/c.opt:2318 c-family/c.opt:2456
 #, fuzzy, no-c-format
@@ -4519,13 +4695,6 @@ msgstr "遵循 ISO 2011 C++ 标准"
 #, fuzzy, no-c-format
 msgid "Deprecated in favor of -std=c11."
 msgstr "已弃用，请改用 -std=c99"
-
-#: c-family/c.opt:2326 c-family/c.opt:2330 c-family/c.opt:2460
-#: c-family/c.opt:2464
-#, fuzzy, no-c-format
-#| msgid "Conform to the ISO 2011 C++ standard"
-msgid "Conform to the ISO 2017 C standard (published in 2018)."
-msgstr "遵循 ISO 2011 C++ 标准"
 
 #: c-family/c.opt:2334
 #, fuzzy, no-c-format
@@ -4550,48 +4719,6 @@ msgstr "遵循 ISO 1999 C 标准"
 #| msgid "Conform to the ISO 1998 C++ standard revised by the 2003 technical corrigendum"
 msgid "Conform to the ISO 1998 C++ standard revised by the 2003 technical corrigendum with GNU extensions."
 msgstr "遵循 ISO 1998 C++ 标准于 2003 年的技术勘误版本"
-
-#: c-family/c.opt:2364
-#, fuzzy, no-c-format
-#| msgid "Conform to the ISO 1990 C standard with GNU extensions"
-msgid "Conform to the ISO 2011 C++ standard with GNU extensions."
-msgstr "遵循 ISO 1990 C 标准，也支持 GNU 扩展"
-
-#: c-family/c.opt:2376
-#, fuzzy, no-c-format
-#| msgid "Conform to the ISO 1990 C standard with GNU extensions"
-msgid "Conform to the ISO 2014 C++ standard with GNU extensions."
-msgstr "遵循 ISO 1990 C 标准，也支持 GNU 扩展"
-
-#: c-family/c.opt:2384
-#, fuzzy, no-c-format
-#| msgid "Conform to the ISO 1990 C standard with GNU extensions"
-msgid "Conform to the ISO 2017 C++ standard with GNU extensions."
-msgstr "遵循 ISO 1990 C 标准，也支持 GNU 扩展"
-
-#: c-family/c.opt:2388 c-family/c.opt:2392
-#, fuzzy, no-c-format
-#| msgid "Conform to the ISO 201z(7?) C++ draft standard with GNU extensions (experimental and incomplete support)"
-msgid "Conform to the ISO 2020 C++ standard with GNU extensions (experimental and incomplete support)."
-msgstr "遵循 ISO 201z(7?) C++ 标准草案和 GNU 扩展(试验性质的不完全支持)"
-
-#: c-family/c.opt:2396 c-family/c.opt:2400
-#, fuzzy, no-c-format
-#| msgid "Conform to the ISO 201z(7?) C++ draft standard with GNU extensions (experimental and incomplete support)"
-msgid "Conform to the ISO 2023 C++ draft standard with GNU extensions (experimental and incomplete support)."
-msgstr "遵循 ISO 201z(7?) C++ 标准草案和 GNU 扩展(试验性质的不完全支持)"
-
-#: c-family/c.opt:2404
-#, fuzzy, no-c-format
-#| msgid "Conform to the ISO 1990 C standard with GNU extensions"
-msgid "Conform to the ISO 2011 C standard with GNU extensions."
-msgstr "遵循 ISO 1990 C 标准，也支持 GNU 扩展"
-
-#: c-family/c.opt:2412 c-family/c.opt:2416
-#, fuzzy, no-c-format
-#| msgid "Conform to the ISO 1990 C standard with GNU extensions"
-msgid "Conform to the ISO 2017 C standard (published in 2018) with GNU extensions."
-msgstr "遵循 ISO 1990 C 标准，也支持 GNU 扩展"
 
 #: c-family/c.opt:2420
 #, fuzzy, no-c-format
@@ -4794,11 +4921,6 @@ msgstr "不假定标准 C 库和“main”存在"
 #, no-c-format
 msgid "Add comments for ignored declarations in the generated C++ header."
 msgstr ""
-
-#: d/lang.opt:276
-#, fuzzy, no-c-format
-msgid "-fdump-cxx-spec=<filename>\tWrite all declarations as C++ code to <filename>."
-msgstr "-fdump-go-spec=文件名\t写入所有声明到文件作为前往编码"
 
 #: d/lang.opt:280
 #, fuzzy, no-c-format
@@ -15014,11 +15136,6 @@ msgstr ""
 msgid "-dumpdir <dir>\tSet the directory name to be used for dumps."
 msgstr "-dumpdir <目录>\t设定内存转储使用的目录名"
 
-#: common.opt:1013
-#, fuzzy, no-c-format
-msgid "The version of the C++ ABI in use."
-msgstr "ELF 文件 ABI 版本无效"
-
 #: common.opt:1017
 #, no-c-format
 msgid "Aggressively optimize loops using language constraints."
@@ -15167,11 +15284,6 @@ msgstr "函数调用前后保存/恢复寄存器值"
 #| msgid "This switch is deprecated; use -Wextra instead"
 msgid "This switch is deprecated; do not use."
 msgstr "已弃用此开关；请改用 -Wextra"
-
-#: common.opt:1190
-#, fuzzy, no-c-format
-msgid "Check the return value of new in C++."
-msgstr "检查 new 的返回值"
 
 #: common.opt:1194 common.opt:1198
 #, fuzzy, no-c-format
@@ -20738,8 +20850,7 @@ msgstr "使用‘%%&’ 时没有指定任何动态 TLS 引用"
 msgid "invalid %%J value"
 msgstr "无效 %%J 值"
 
-#: config/alpha/alpha.cc:5164 config/ia64/ia64.cc:5577
-#: config/or1k/or1k.cc:1249
+#: config/alpha/alpha.cc:5164 config/ia64/ia64.cc:5577 config/or1k/or1k.cc:1249
 #, c-format
 msgid "invalid %%r value"
 msgstr "无效 %%r 值"
@@ -23741,19 +23852,19 @@ msgstr "function_profiler 支持"
 #. Definitions for GCC.  Part of the machine description for CRIS.
 #. Copyright (C) 1998-2022 Free Software Foundation, Inc.
 #. Contributed by Axis Communications.  Written by Hans-Peter Nilsson.
-#. 
+#.
 #. This file is part of GCC.
-#. 
+#.
 #. GCC is free software; you can redistribute it and/or modify
 #. it under the terms of the GNU General Public License as published by
 #. the Free Software Foundation; either version 3, or (at your option)
 #. any later version.
-#. 
+#.
 #. GCC is distributed in the hope that it will be useful,
 #. but WITHOUT ANY WARRANTY; without even the implied warranty of
 #. MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 #. GNU General Public License for more details.
-#. 
+#.
 #. You should have received a copy of the GNU General Public License
 #. along with GCC; see the file COPYING3.  If not see
 #. <http://www.gnu.org/licenses/>.
@@ -23762,7 +23873,7 @@ msgstr "function_profiler 支持"
 #. Porting GCC" manual (uapgcc), in the same order as found in the "Target
 #. macros" section in the gcc-2.9x CVS edition of 2000-03-17.  FIXME: Not
 #. really, but needs an update anyway.
-#. 
+#.
 #. There is no generic copy-of-uapgcc comment, you'll have to see uapgcc
 #. for that.  If applicable, there is a CRIS-specific comment.  The order
 #. of macro definitions follow the order in the manual.  Every section in
@@ -23823,19 +23934,19 @@ msgstr "%P%F：不支持 -shared\n"
 #. for IBM RS/6000 POWER running AIX V7.1.
 #. Copyright (C) 2002-2022 Free Software Foundation, Inc.
 #. Contributed by David Edelsohn (edelsohn@gnu.org).
-#. 
+#.
 #. This file is part of GCC.
-#. 
+#.
 #. GCC is free software; you can redistribute it and/or modify it
 #. under the terms of the GNU General Public License as published
 #. by the Free Software Foundation; either version 3, or (at your
 #. option) any later version.
-#. 
+#.
 #. GCC is distributed in the hope that it will be useful, but WITHOUT
 #. ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
 #. or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
 #. License for more details.
-#. 
+#.
 #. You should have received a copy of the GNU General Public License
 #. along with GCC; see the file COPYING3.  If not see
 #. <http://www.gnu.org/licenses/>.
@@ -23846,19 +23957,19 @@ msgstr "%P%F：不支持 -shared\n"
 #. for IBM RS/6000 POWER running AIX V7.2.
 #. Copyright (C) 2002-2022 Free Software Foundation, Inc.
 #. Contributed by David Edelsohn (edelsohn@gnu.org).
-#. 
+#.
 #. This file is part of GCC.
-#. 
+#.
 #. GCC is free software; you can redistribute it and/or modify it
 #. under the terms of the GNU General Public License as published
 #. by the Free Software Foundation; either version 3, or (at your
 #. option) any later version.
-#. 
+#.
 #. GCC is distributed in the hope that it will be useful, but WITHOUT
 #. ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
 #. or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
 #. License for more details.
-#. 
+#.
 #. You should have received a copy of the GNU General Public License
 #. along with GCC; see the file COPYING3.  If not see
 #. <http://www.gnu.org/licenses/>.
@@ -23869,19 +23980,19 @@ msgstr "%P%F：不支持 -shared\n"
 #. for IBM RS/6000 POWER running AIX V7.3.
 #. Copyright (C) 2002-2022 Free Software Foundation, Inc.
 #. Contributed by David Edelsohn (edelsohn@gnu.org).
-#. 
+#.
 #. This file is part of GCC.
-#. 
+#.
 #. GCC is free software; you can redistribute it and/or modify it
 #. under the terms of the GNU General Public License as published
 #. by the Free Software Foundation; either version 3, or (at your
 #. option) any later version.
-#. 
+#.
 #. GCC is distributed in the hope that it will be useful, but WITHOUT
 #. ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
 #. or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
 #. License for more details.
-#. 
+#.
 #. You should have received a copy of the GNU General Public License
 #. along with GCC; see the file COPYING3.  If not see
 #. <http://www.gnu.org/licenses/>.
@@ -24118,12 +24229,6 @@ msgstr "未知的 TLS 模型%qs"
 #, fuzzy, gcc-internal-format
 msgid "unknown checkaction setting %qs"
 msgstr "未知的 TLS 模型%qs"
-
-#: d/lang.opt:287
-#, fuzzy, gcc-internal-format
-#| msgid "unknown TLS model %qs"
-msgid "unknown C++ standard %qs"
-msgstr "未知的 TLS 模型 %qs"
 
 #: config/vms/vms.opt:42
 #, fuzzy, gcc-internal-format
@@ -24437,24 +24542,24 @@ msgstr "类型属性在定义后被忽略"
 #: c-family/c-attribs.cc:5687 c-family/c-common.cc:6037
 #: c-family/c-common.cc:6040 config/darwin.cc:2141 config/arm/arm.cc:7412
 #: config/arm/arm.cc:7440 config/arm/arm.cc:7457 config/avr/avr.cc:9568
-#: config/csky/csky.cc:6494 config/csky/csky.cc:6516
-#: config/h8300/h8300.cc:4968 config/h8300/h8300.cc:4992
-#: config/i386/i386-options.cc:3375 config/i386/i386-options.cc:3533
-#: config/i386/i386-options.cc:3765 config/i386/i386-options.cc:3795
-#: config/ia64/ia64.cc:785 config/rs6000/rs6000.cc:20316
-#: ada/gcc-interface/utils.cc:6582 ada/gcc-interface/utils.cc:6598
-#: ada/gcc-interface/utils.cc:6636 ada/gcc-interface/utils.cc:6653
-#: ada/gcc-interface/utils.cc:6670 ada/gcc-interface/utils.cc:6685
-#: ada/gcc-interface/utils.cc:6701 ada/gcc-interface/utils.cc:6727
-#: ada/gcc-interface/utils.cc:6796 ada/gcc-interface/utils.cc:6823
-#: ada/gcc-interface/utils.cc:6844 ada/gcc-interface/utils.cc:6865
-#: ada/gcc-interface/utils.cc:6881 ada/gcc-interface/utils.cc:6936
-#: c/c-decl.cc:4644 c/c-decl.cc:4647 c/c-decl.cc:4662 c/c-parser.cc:4973
-#: d/d-attribs.cc:468 d/d-attribs.cc:677 d/d-attribs.cc:698 d/d-attribs.cc:714
-#: d/d-attribs.cc:731 d/d-attribs.cc:763 d/d-attribs.cc:892 d/d-attribs.cc:951
-#: d/d-attribs.cc:967 d/d-attribs.cc:983 d/d-attribs.cc:1131
-#: d/d-attribs.cc:1144 d/d-attribs.cc:1361 d/d-attribs.cc:1382
-#: d/d-attribs.cc:1406 jit/dummy-frontend.cc:185 lto/lto-lang.cc:288
+#: config/csky/csky.cc:6494 config/csky/csky.cc:6516 config/h8300/h8300.cc:4968
+#: config/h8300/h8300.cc:4992 config/i386/i386-options.cc:3375
+#: config/i386/i386-options.cc:3533 config/i386/i386-options.cc:3765
+#: config/i386/i386-options.cc:3795 config/ia64/ia64.cc:785
+#: config/rs6000/rs6000.cc:20316 ada/gcc-interface/utils.cc:6582
+#: ada/gcc-interface/utils.cc:6598 ada/gcc-interface/utils.cc:6636
+#: ada/gcc-interface/utils.cc:6653 ada/gcc-interface/utils.cc:6670
+#: ada/gcc-interface/utils.cc:6685 ada/gcc-interface/utils.cc:6701
+#: ada/gcc-interface/utils.cc:6727 ada/gcc-interface/utils.cc:6796
+#: ada/gcc-interface/utils.cc:6823 ada/gcc-interface/utils.cc:6844
+#: ada/gcc-interface/utils.cc:6865 ada/gcc-interface/utils.cc:6881
+#: ada/gcc-interface/utils.cc:6936 c/c-decl.cc:4644 c/c-decl.cc:4647
+#: c/c-decl.cc:4662 c/c-parser.cc:4973 d/d-attribs.cc:468 d/d-attribs.cc:677
+#: d/d-attribs.cc:698 d/d-attribs.cc:714 d/d-attribs.cc:731 d/d-attribs.cc:763
+#: d/d-attribs.cc:892 d/d-attribs.cc:951 d/d-attribs.cc:967 d/d-attribs.cc:983
+#: d/d-attribs.cc:1131 d/d-attribs.cc:1144 d/d-attribs.cc:1361
+#: d/d-attribs.cc:1382 d/d-attribs.cc:1406 jit/dummy-frontend.cc:185
+#: lto/lto-lang.cc:288
 #, gcc-internal-format
 msgid "%qE attribute ignored"
 msgstr "%qE属性被忽略"
@@ -28208,12 +28313,12 @@ msgstr "无效的指针模式%qs"
 
 #: gimple-ssa-warn-access.cc:3946 gimple-ssa-warn-access.cc:4588
 #: gimple-ssa-warn-restrict.cc:1827 tree-ssa-uninit.cc:903
-#: tree-ssa-uninit.cc:1069 c/c-decl.cc:3893 c/c-decl.cc:4166
-#: c/c-typeck.cc:8987 c/c-typeck.cc:11696 cp/class.cc:1492 cp/class.cc:3276
-#: cp/constexpr.cc:1013 cp/decl.cc:4307 cp/decl.cc:12394 cp/decl.cc:12877
-#: cp/decl.cc:12886 cp/friend.cc:404 cp/friend.cc:414 cp/init.cc:2892
-#: cp/parser.cc:3488 cp/parser.cc:3634 cp/parser.cc:3685 cp/parser.cc:6882
-#: cp/parser.cc:24237 cp/typeck.cc:4777
+#: tree-ssa-uninit.cc:1069 c/c-decl.cc:3893 c/c-decl.cc:4166 c/c-typeck.cc:8987
+#: c/c-typeck.cc:11696 cp/class.cc:1492 cp/class.cc:3276 cp/constexpr.cc:1013
+#: cp/decl.cc:4307 cp/decl.cc:12394 cp/decl.cc:12877 cp/decl.cc:12886
+#: cp/friend.cc:404 cp/friend.cc:414 cp/init.cc:2892 cp/parser.cc:3488
+#: cp/parser.cc:3634 cp/parser.cc:3685 cp/parser.cc:6882 cp/parser.cc:24237
+#: cp/typeck.cc:4777
 #, gcc-internal-format
 msgid "%qD declared here"
 msgstr "%qD在此声明"
@@ -28998,16 +29103,6 @@ msgstr ""
 msgid "the conflicting type defined in another translation unit has virtual table with different contents"
 msgstr ""
 
-#: ipa-devirt.cc:908
-#, fuzzy, gcc-internal-format
-msgid "type %qT (typedef of %qT) violates the C++ One Definition Rule"
-msgstr "先前的定义在这里"
-
-#: ipa-devirt.cc:916
-#, fuzzy, gcc-internal-format
-msgid "type %qT violates the C++ One Definition Rule"
-msgstr "先前的定义在这里"
-
 #: ipa-devirt.cc:928 ipa-devirt.cc:943 ipa-devirt.cc:1218 ipa-devirt.cc:1263
 #: ipa-devirt.cc:1302 ipa-devirt.cc:1320
 #, fuzzy, gcc-internal-format
@@ -29073,11 +29168,6 @@ msgstr "非类型参数包中类型不匹配"
 #, fuzzy, gcc-internal-format
 msgid "types have different parameter counts"
 msgstr "形参类型不同"
-
-#: ipa-devirt.cc:1168
-#, fuzzy, gcc-internal-format
-msgid "type %qT itself violates the C++ One Definition Rule"
-msgstr "先前的定义在这里"
 
 #: ipa-devirt.cc:1174
 #, fuzzy, gcc-internal-format
@@ -29219,11 +29309,6 @@ msgstr[0] ""
 msgid "Declaring method %qD final would enable devirtualization of %i call executed %lli times"
 msgid_plural "Declaring method %qD final would enable devirtualization of %i calls executed %lli times"
 msgstr[0] ""
-
-#: ipa-devirt.cc:4224
-#, fuzzy, gcc-internal-format
-msgid "type %qs violates the C++ One Definition Rule"
-msgstr "先前的定义在这里"
 
 #: ipa-devirt.cc:4233
 #, fuzzy, gcc-internal-format
@@ -33369,7 +33454,7 @@ msgid "type is unavailable"
 msgstr "%qD不是一个变量"
 
 #. Type variant can differ by:
-#. 
+#.
 #. - TYPE_QUALS: TYPE_READONLY, TYPE_VOLATILE, TYPE_ATOMIC, TYPE_RESTRICT,
 #. ENCODE_QUAL_ADDR_SPACE.
 #. - main variant may be TYPE_COMPLETE_P and variant types !TYPE_COMPLETE_P
@@ -33386,7 +33471,7 @@ msgstr "%qD不是一个变量"
 #. - aggregates may have new TYPE_FIELDS list that list variants of
 #. the main variant TYPE_FIELDS.
 #. - vector types may differ by TYPE_VECTOR_OPAQUE
-#. 
+#.
 #. Convenience macro for matching individual fields.
 #: tree.cc:13134
 #, gcc-internal-format, gfc-internal-format
@@ -34191,9 +34276,8 @@ msgstr "%qE属性需要一个字符串常量作为实参"
 msgid "section attribute cannot be specified for local variables"
 msgstr "不能为局部变量指定节属性"
 
-#: c-family/c-attribs.cc:2255 config/bfin/bfin.cc:4796
-#: config/bfin/bfin.cc:4847 config/bfin/bfin.cc:4873 config/bfin/bfin.cc:4886
-#: d/d-attribs.cc:1033
+#: c-family/c-attribs.cc:2255 config/bfin/bfin.cc:4796 config/bfin/bfin.cc:4847
+#: config/bfin/bfin.cc:4873 config/bfin/bfin.cc:4886 d/d-attribs.cc:1033
 #, gcc-internal-format
 msgid "section of %q+D conflicts with previous declaration"
 msgstr "%q+D的节与早先的声明冲突"
@@ -36626,11 +36710,6 @@ msgstr "不支持%q+D的弱声明"
 msgid "%<scalar_storage_order%> is not supported because endianness is not uniform"
 msgstr "%P%F：不支持 -shared\n"
 
-#: c-family/c-pragma.cc:438
-#, fuzzy, gcc-internal-format
-msgid "%<#pragma scalar_storage_order%> is not supported for C++"
-msgstr "%P%F：不支持 -shared\n"
-
 #: c-family/c-pragma.cc:444
 #, gcc-internal-format
 msgid "missing %<big-endian%>, %<little-endian%>, or %<default%> after %<#pragma scalar_storage_order%>"
@@ -37753,12 +37832,6 @@ msgstr ""
 msgid "add parentheses around the second %<sizeof%> to silence this warning"
 msgstr ""
 
-#: c-family/c-warn.cc:3776
-#, fuzzy, gcc-internal-format
-#| msgid "comparison between pointer and integer"
-msgid "comparison between two arrays is deprecated in C++20"
-msgstr "比较指针和整数"
-
 #: c-family/c-warn.cc:3777
 #, fuzzy, gcc-internal-format
 #| msgid "comparison between %qT and %qT"
@@ -37957,8 +38030,7 @@ msgstr "-malign-functions=%d 不在 0 和 %d 之间"
 msgid "%<-mbranch-cost=%d%> is not between 0 and 5"
 msgstr "%sbranch-cost=%d%s不在 0 和 5 之间"
 
-#: common/config/i386/i386-common.cc:1726
-#: common/config/s390/s390-common.cc:132
+#: common/config/i386/i386-common.cc:1726 common/config/s390/s390-common.cc:132
 #, gcc-internal-format
 msgid "%<-fsplit-stack%> currently only supported on GNU/Linux"
 msgstr "%<-fsplit-stack%>只在 GNU/Linux 下被支持"
@@ -39272,9 +39344,9 @@ msgstr "L%d 缓存延迟未知，对 %s 来说"
 msgid "bad value %qs for %<-mmemory-latency%>"
 msgstr "-mmemory-latency 开关的值%qs错误"
 
-#: config/alpha/alpha.cc:6651 config/alpha/alpha.cc:6654
-#: config/arc/arc.cc:7078 config/arc/arc.cc:7352 config/s390/s390.cc:876
-#: config/tilegx/tilegx.cc:3537 config/tilepro/tilepro.cc:3100
+#: config/alpha/alpha.cc:6651 config/alpha/alpha.cc:6654 config/arc/arc.cc:7078
+#: config/arc/arc.cc:7352 config/s390/s390.cc:876 config/tilegx/tilegx.cc:3537
+#: config/tilepro/tilepro.cc:3100
 #, gcc-internal-format
 msgid "bad builtin fcode"
 msgstr "错误的内建 fcode"
@@ -42113,14 +42185,12 @@ msgstr "%qs属性只能应用于函数"
 msgid "%qE cannot have both %qs and %qs attributes"
 msgstr "%qE不能同时有%<mips16%>和%<nomips16%>属性"
 
-#: config/mips/mips.cc:1475 config/mips/mips.cc:1481
-#: config/nios2/nios2.cc:4483
+#: config/mips/mips.cc:1475 config/mips/mips.cc:1481 config/nios2/nios2.cc:4483
 #, gcc-internal-format
 msgid "%qE redeclared with conflicting %qs attributes"
 msgstr "%qE重声明有冲突的属性%qs"
 
-#: config/mips/mips.cc:1513 config/mips/mips.cc:1567
-#: config/riscv/riscv.cc:3315
+#: config/mips/mips.cc:1513 config/mips/mips.cc:1567 config/riscv/riscv.cc:3315
 #, fuzzy, gcc-internal-format
 #| msgid "%qE attribute requires a string constant argument"
 msgid "%qE attribute requires a string argument"
@@ -47276,10 +47346,9 @@ msgstr "%<#pragma GCC pch_preprocess%>必须是第一个"
 #: c/c-parser.cc:12940 c/c-parser.cc:16406 c/c-parser.cc:18119
 #: c/c-parser.cc:18177 c/c-parser.cc:18184 c/c-parser.cc:18191
 #: c/c-parser.cc:22623 c/c-parser.cc:22631 c/c-parser.cc:22905
-#: c/c-parser.cc:22915 cp/parser.cc:36531 cp/parser.cc:39627
-#: cp/parser.cc:40652 cp/parser.cc:40715 cp/parser.cc:40722 cp/parser.cc:40729
-#: cp/parser.cc:46576 cp/parser.cc:46584 cp/parser.cc:46741
-#: cp/parser.cc:46751
+#: c/c-parser.cc:22915 cp/parser.cc:36531 cp/parser.cc:39627 cp/parser.cc:40652
+#: cp/parser.cc:40715 cp/parser.cc:40722 cp/parser.cc:40729 cp/parser.cc:46576
+#: cp/parser.cc:46584 cp/parser.cc:46741 cp/parser.cc:46751
 #, gcc-internal-format
 msgid "too many %qs clauses"
 msgstr "太多的%qs子句"
@@ -47558,8 +47627,7 @@ msgstr "%H折叠变量需要正整常数表达式"
 msgid "%<iterator%> modifier incompatible with %qs"
 msgstr "%qs必须与%qs一起使用"
 
-#: c/c-parser.cc:16145 cp/parser.cc:39366 cp/parser.cc:39688
-#: cp/parser.cc:39738
+#: c/c-parser.cc:16145 cp/parser.cc:39366 cp/parser.cc:39688 cp/parser.cc:39738
 #, fuzzy, gcc-internal-format
 msgid "invalid depend kind"
 msgstr "无效的调度类型"
@@ -47823,8 +47891,8 @@ msgstr "联合定义后需要%<;%>"
 msgid "expected %<==%>, %<<%> or %<>%> comparison in %<if%> condition"
 msgstr ""
 
-#: c/c-parser.cc:18483 cp/parser.cc:40990 cp/parser.cc:41271
-#: cp/parser.cc:41365 cp/parser.cc:41383
+#: c/c-parser.cc:18483 cp/parser.cc:40990 cp/parser.cc:41271 cp/parser.cc:41365
+#: cp/parser.cc:41383
 #, fuzzy, gcc-internal-format
 msgid "invalid form of %<#pragma omp atomic compare%>"
 msgstr "%<#pragma omp atomic%>运算符无效"
@@ -49261,8 +49329,7 @@ msgstr "初始值设定项末尾有多余的花括号组"
 msgid "braces around scalar initializer"
 msgstr "标量初始化带花括号"
 
-#: c/c-typeck.cc:8923 c/c-typeck.cc:10362 cp/typeck2.cc:1217
-#: cp/typeck2.cc:1482
+#: c/c-typeck.cc:8923 c/c-typeck.cc:10362 cp/typeck2.cc:1217 cp/typeck2.cc:1482
 #, gcc-internal-format
 msgid "initialization of flexible array member in a nested context"
 msgstr "在嵌套的上下文中初始化可变数组成员"
@@ -50577,12 +50644,6 @@ msgstr "在协议中找到%<-%E%>而非%<+%E%>"
 msgid "%<operator%s%> in %<%s%E%>"
 msgstr "%Xbfd_openr %s: %E\n"
 
-#: cp/call.cc:5357
-#, fuzzy, gcc-internal-format
-#| msgid "ISO C++ forbids omitting the middle term of a ?: expression"
-msgid "ISO C++ forbids omitting the middle term of a %<?:%> expression"
-msgstr "ISO C 不允许省略 ?: 表达式中的第二项"
-
 #: cp/call.cc:5441 cp/call.cc:5448
 #, fuzzy
 msgid "conversion of scalar %qH to vector %qI involves truncation"
@@ -50690,12 +50751,6 @@ msgstr "对%<(%T) (%A)%>的调用有歧义"
 #, gcc-internal-format
 msgid "exception cleanup for this placement new selects non-placement %<operator delete%>"
 msgstr ""
-
-#: cp/call.cc:7328
-#, fuzzy, gcc-internal-format
-#| msgid "non-placement deallocation function %q+D"
-msgid "%qD is a usual (non-placement) deallocation function in C++14 (or with %<-fsized-deallocation%>)"
-msgstr "非预定位的释放函数%q+D"
 
 #: cp/call.cc:7365
 #, fuzzy, gcc-internal-format
@@ -51416,11 +51471,6 @@ msgstr "有拷贝赋值运算符的成员%q+#D不能用在联合中"
 #, fuzzy, gcc-internal-format
 msgid "unrestricted unions only available with %<-std=c++11%> or %<-std=gnu++11%>"
 msgstr "可变参数模板只在 -std=c++0x 或 -std=gnu++0x 下可用"
-
-#: cp/class.cc:3695
-#, fuzzy, gcc-internal-format
-msgid "in C++98 %q+D may not be static because it is a member of a union"
-msgstr "%q+D不能是静态的，因为它是联合的成员"
 
 #: cp/class.cc:3708
 #, fuzzy, gcc-internal-format
@@ -52377,18 +52427,6 @@ msgstr "address-of 对象 %qE 与线程本地或自动贮藏体并非常数运�
 msgid "use of %<this%> in a constant expression"
 msgstr "整型表达式%qE不是常量"
 
-#: cp/constexpr.cc:9007
-#, fuzzy, gcc-internal-format
-#| msgid "lambda-expression in a constant expression"
-msgid "lambda-expression is not a constant expression before C++17"
-msgstr "常量表达式中的 Lambda 表达式"
-
-#: cp/constexpr.cc:9075
-#, fuzzy, gcc-internal-format
-#| msgid "virtual functions cannot be friends"
-msgid "virtual functions cannot be %<constexpr%> before C++20"
-msgstr "虚函数不能是友元"
-
 #: cp/constexpr.cc:9090
 #, fuzzy, gcc-internal-format
 msgid "%<typeid%> is not a constant expression because %qE is of polymorphic type"
@@ -53022,12 +53060,6 @@ msgstr "取析构函数%qE的地址"
 msgid "%<throw%> will always call %<terminate%>"
 msgstr "%qD的地址总是等价为%<true%>"
 
-#: cp/cp-gimplify.cc:1556
-#, fuzzy, gcc-internal-format
-#| msgid "a destructor cannot be %<constexpr%>"
-msgid "in C++11 destructors default to %<noexcept%>"
-msgstr "析构函数不能是%<constexpr%>"
-
 #: cp/cp-gimplify.cc:1568
 #, gcc-internal-format
 msgid "in C++11 this %<throw%> will call %<terminate%> because destructors default to %<noexcept%>"
@@ -53150,12 +53182,6 @@ msgstr "不能将%qE转换为%qT"
 #| msgid "%q#T used where a floating point value was expected"
 msgid "%q#T used where a floating-point value was expected"
 msgstr "需要浮点数值时使用了%q#T"
-
-#: cp/cvt.cc:972
-#, fuzzy
-#| msgid "conversion from %qT to non-scalar type %qT requested"
-msgid "conversion from %qH to non-scalar type %qI requested"
-msgstr "请求从%qT转换到非标量类型%qT"
 
 #: cp/cvt.cc:1068
 #, fuzzy, gcc-internal-format
@@ -53730,7 +53756,7 @@ msgid "deleted definition of %qD is not first declaration"
 msgstr "删除了%qD的定义"
 
 #. From [temp.expl.spec]:
-#. 
+#.
 #. If a template, a member template or the member of a class
 #. template is explicitly specialized then that
 #. specialization shall be declared before the first use of
@@ -54429,12 +54455,6 @@ msgstr ""
 msgid "assignment (not initialization) in declaration"
 msgstr "赋值(不是初始化)出现在声明中"
 
-#: cp/decl.cc:8091 cp/decl.cc:14547
-#, fuzzy, gcc-internal-format
-#| msgid "ISO C++ does not allow designated initializers"
-msgid "ISO C++17 does not allow %<register%> storage class specifier"
-msgstr "ISO C++ 不允许指定元素初始值设定"
-
 #: cp/decl.cc:8095 cp/decl.cc:14551
 #, fuzzy, gcc-internal-format
 #| msgid "storage class specified for %qs"
@@ -54940,11 +54960,6 @@ msgstr "数组%qD的大小不是一个整数常表达式"
 #, gcc-internal-format
 msgid "size of array is not an integral constant-expression"
 msgstr "数组大小不是一个整数常表达式"
-
-#: cp/decl.cc:11138
-#, gcc-internal-format
-msgid "ISO C++ forbids zero-size array %qD"
-msgstr "ISO C 不允许大小为 0 的数组%qD"
 
 #: cp/decl.cc:11141
 #, gcc-internal-format
@@ -55775,18 +55790,6 @@ msgstr "使用模板名%qE时不带实参表无效"
 msgid "non-static data member declared with placeholder %qT"
 msgstr "非静态数据成员%qE被声明为%<constexpr%>"
 
-#: cp/decl.cc:13906
-#, fuzzy, gcc-internal-format
-#| msgid "ISO C++ forbids zero-size array %qD"
-msgid "ISO C++ forbids flexible array member %qs"
-msgstr "ISO C 不允许大小为 0 的数组%qD"
-
-#: cp/decl.cc:13909
-#, fuzzy, gcc-internal-format
-#| msgid "ISO C90 does not support flexible array members"
-msgid "ISO C++ forbids flexible array members"
-msgstr "ISO C90 不允许可变数组成员"
-
 #. Something like struct S { int N::j; };
 #: cp/decl.cc:13925
 #, gcc-internal-format
@@ -56222,10 +56225,10 @@ msgstr "%qT作为枚举被引用"
 
 #. If a class template appears as elaborated type specifier
 #. without a template header such as:
-#. 
+#.
 #. template <class T> class C {};
 #. void f(class C);		// No template header here
-#. 
+#.
 #. then the required template argument is missing.
 #: cp/decl.cc:15631
 #, gcc-internal-format
@@ -56341,7 +56344,7 @@ msgid "underlying type %qT of %qT must be an integral type"
 msgstr "%<%2$T%>的内在类型%<%1$T%>必须是整型"
 
 #. DR 377
-#. 
+#.
 #. IF no integral type can represent all the enumerator values, the
 #. enumeration is ill-formed.
 #: cp/decl.cc:16471
@@ -56646,7 +56649,7 @@ msgid "%<operator new%> must return type %qT"
 msgstr "%<operator new%>必须返回%qT"
 
 #. [basic.stc.dynamic.allocation]
-#. 
+#.
 #. The first parameter shall not have an associated default
 #. argument.
 #: cp/decl2.cc:1938
@@ -56873,11 +56876,6 @@ msgstr "可变参数模板只在 -std=c++0x 或 -std=gnu++0x 下可用"
 msgid "lambda expressions only available with %<-std=c++11%> or %<-std=gnu++11%>"
 msgstr "Lambda 表达式只在 -std=c++0x 或 -std=gnu++0x 下可用"
 
-#: cp/error.cc:4486
-#, fuzzy, gcc-internal-format
-msgid "C++11 auto only available with %<-std=c++11%> or %<-std=gnu++11%>"
-msgstr "C++0x auto 只在 -std=c++0x 或 -std=gnu++0x 下可用"
-
 #: cp/error.cc:4491
 #, fuzzy, gcc-internal-format
 msgid "scoped enums only available with %<-std=c++11%> or %<-std=gnu++11%>"
@@ -56917,11 +56915,6 @@ msgstr "显式转换运算符只在 -std=c++0x 或 -std=gnu++0x 下可用"
 #, fuzzy, gcc-internal-format
 msgid "inheriting constructors only available with %<-std=c++11%> or %<-std=gnu++11%>"
 msgstr "可变参数模板只在 -std=c++0x 或 -std=gnu++0x 下可用"
-
-#: cp/error.cc:4532
-#, fuzzy, gcc-internal-format
-msgid "C++11 attributes only available with %<-std=c++11%> or %<-std=gnu++11%>"
-msgstr "C++0x auto 只在 -std=c++0x 或 -std=gnu++0x 下可用"
 
 #: cp/error.cc:4537
 #, fuzzy, gcc-internal-format
@@ -57608,7 +57601,7 @@ msgstr "%qD在此作用域中尚未声明"
 #. lookup until instantiation time rather than doing unqualified
 #. name lookup at template definition time; explain to the user what
 #. is going wrong.
-#. 
+#.
 #. Note that we have the exact wording of the following message in
 #. the manual (trouble.texi, node "Name lookup"), so they need to
 #. be kept in synch.
@@ -58237,12 +58230,6 @@ msgstr ""
 msgid "C++ modules are incompatible with precompiled headers"
 msgstr ""
 
-#: cp/module.cc:19578
-#, fuzzy, gcc-internal-format
-#| msgid "Enable traditional preprocessing."
-msgid "C++ modules are incompatible with traditional preprocessing"
-msgstr "启用传统预处理。"
-
 #: cp/module.cc:19588
 #, gcc-internal-format
 msgid "macro debug output may be incomplete with modules"
@@ -58577,16 +58564,6 @@ msgstr "XXX 离开 pop_everything ()\n"
 msgid "making multiple clones of %qD"
 msgstr "%qD做了多次复本"
 
-#: cp/parser.cc:899
-#, fuzzy, gcc-internal-format
-msgid "identifier %qE is a keyword in C++11"
-msgstr "标识符%qE与 C++ 关键字冲突"
-
-#: cp/parser.cc:913
-#, fuzzy, gcc-internal-format
-msgid "identifier %qE is a keyword in C++20"
-msgstr "标识符%qE与 C++ 关键字冲突"
-
 #: cp/parser.cc:1406 cp/parser.cc:1419
 #, gcc-internal-format
 msgid "%<LEXER_DEBUGGING_ENABLED_P%> is not set to true"
@@ -58697,12 +58674,6 @@ msgstr "%qE不是一个模板"
 msgid "invalid template-id"
 msgstr "无效的模板 ID"
 
-#: cp/parser.cc:3351
-#, fuzzy, gcc-internal-format
-#| msgid "floating-point literal cannot appear in a constant-expression"
-msgid "ISO C++ forbids using a floating-point literal in a constant-expression"
-msgstr "浮点字面量不能出现在常量表达式中"
-
 #: cp/parser.cc:3355 cp/pt.cc:20286
 #, gcc-internal-format
 msgid "a cast to a type other than an integral or enumeration type cannot appear in a constant-expression"
@@ -58795,41 +58766,16 @@ msgstr "无效的类型限定符组合"
 msgid "%qE does not name a type; did you mean %qs?"
 msgstr "%qE不是一个类型名"
 
-#: cp/parser.cc:3520
-#, fuzzy, gcc-internal-format
-msgid "C++11 %<constexpr%> only available with %<-std=c++11%> or %<-std=gnu++11%>"
-msgstr "C++0x %<constexpr%>只在 -std=c++0x 或 -std=gnu++0x 下可用"
-
-#: cp/parser.cc:3523
-#, fuzzy, gcc-internal-format
-msgid "C++11 %<noexcept%> only available with %<-std=c++11%> or %<-std=gnu++11%>"
-msgstr "C++0x %<constexpr%>只在 -std=c++0x 或 -std=gnu++0x 下可用"
-
 #: cp/parser.cc:3529
 #, fuzzy, gcc-internal-format
 #| msgid "%qE is an unrecognized format function type"
 msgid "%qE is not recognized as a module control-line"
 msgstr "%qE是一个无法识别的格式字符串函数类型"
 
-#: cp/parser.cc:3532
-#, fuzzy, gcc-internal-format
-msgid "C++20 %qE only available with %<-fmodules-ts%>"
-msgstr "带作用域的枚举只在 -std=c++0x 或 -std=gnu++0x 下可用"
-
 #: cp/parser.cc:3535
 #, gcc-internal-format
 msgid "C++20 %qE only available with %<-fmodules-ts%>, which is not yet enabled with %<-std=c++20%>"
 msgstr ""
-
-#: cp/parser.cc:3541
-#, fuzzy, gcc-internal-format
-msgid "C++11 %<thread_local%> only available with %<-std=c++11%> or %<-std=gnu++11%>"
-msgstr "C++0x %<constexpr%>只在 -std=c++0x 或 -std=gnu++0x 下可用"
-
-#: cp/parser.cc:3544
-#, fuzzy, gcc-internal-format
-msgid "C++20 %<constinit%> only available with %<-std=c++20%> or %<-std=gnu++20%>"
-msgstr "C++0x %<constexpr%>只在 -std=c++0x 或 -std=gnu++0x 下可用"
 
 #: cp/parser.cc:3547
 #, fuzzy, gcc-internal-format
@@ -59218,11 +59164,6 @@ msgstr "new 声明中的表达式必须具有整数或枚举类型"
 #| msgid "use of old-style cast"
 msgid "use of old-style cast to %q#T"
 msgstr "使用旧式的类型转换"
-
-#: cp/parser.cc:10052
-#, fuzzy, gcc-internal-format
-msgid "%<>>%> operator is treated as two right angle brackets in C++11"
-msgstr "%<>>%>运算符在 C++0x 中将被认为是两个右尖括号"
 
 #: cp/parser.cc:10263
 #, fuzzy, gcc-internal-format
@@ -59703,21 +59644,10 @@ msgstr "成员函数%qD的初始值设定无效"
 msgid "%<friend%> used outside of class"
 msgstr "%<friend%>用在类外"
 
-#: cp/parser.cc:15765
-#, fuzzy, gcc-internal-format
-#| msgid "Attribute at %L is not allowed in a TYPE definition"
-msgid "the %<bool%> keyword is not allowed in a C++20 concept definition"
-msgstr "%L处的属性不允许出现在 TYPE 定义中"
-
 #: cp/parser.cc:15768
 #, gcc-internal-format
 msgid "C++20 concept definition syntax is %<concept <name> = <expr>%>"
 msgstr ""
-
-#: cp/parser.cc:15835
-#, fuzzy, gcc-internal-format
-msgid "%<auto%> changes meaning in C++11; please remove it"
-msgstr "%<auto%>的语义在 C++0x 中将被改变；请考虑删除它"
 
 #: cp/parser.cc:15871
 #, fuzzy, gcc-internal-format
@@ -60496,11 +60426,6 @@ msgstr "可变参数模板只在 -std=c++0x 或 -std=gnu++0x 下可用"
 msgid "function-try-block body of %<constexpr%> function only available with %<-std=c++20%> or %<-std=gnu++20%>"
 msgstr "C++0x %<constexpr%>只在 -std=c++0x 或 -std=gnu++0x 下可用"
 
-#: cp/parser.cc:25424
-#, fuzzy, gcc-internal-format
-msgid "C++ designated initializers only available with %<-std=c++20%> or %<-std=gnu++20%>"
-msgstr "扩展初始值设定列表只在 -std=c++0x 或 -std=gnu++0x 下可用"
-
 #: cp/parser.cc:25444
 #, fuzzy, gcc-internal-format
 #| msgid "ISO C++ does not allow designated initializers"
@@ -60618,11 +60543,6 @@ msgstr ""
 msgid "expected %<class%> or %<typename%>"
 msgstr "需要%<class%>、%<typename%>或%<template%>"
 
-#: cp/parser.cc:27029
-#, fuzzy, gcc-internal-format
-msgid "in C++03 a class-key must be used when declaring a friend"
-msgstr "声明友元时必须使用 class 关键字"
-
 #: cp/parser.cc:27060
 #, gcc-internal-format
 msgid "friend declaration does not name a class or function"
@@ -60710,17 +60630,6 @@ msgstr "关键字%<typename%>不允许用在此上下文中(基类隐式地是�
 #, gcc-internal-format
 msgid "types may not be defined in an exception-specification"
 msgstr "类型不能定义在异常规范中"
-
-#: cp/parser.cc:28060
-#, fuzzy, gcc-internal-format
-#| msgid "due to different exception specifications"
-msgid "ISO C++17 does not allow dynamic exception specifications"
-msgstr "因为异常规范不一致"
-
-#: cp/parser.cc:28066
-#, fuzzy, gcc-internal-format
-msgid "dynamic exception specifications are deprecated in C++11"
-msgstr "动态异常规格被不宜用在中 C++0x; 使用 %<noexcept%> 作为替代"
 
 #: cp/parser.cc:28110
 #, fuzzy, gcc-internal-format
@@ -60836,7 +60745,7 @@ msgstr "模板参数表太少"
 
 #. Otherwise, there are too many template parameter lists.  We have
 #. something like:
-#. 
+#.
 #. template <class T> template <class U> void S::f();
 #: cp/parser.cc:30823
 #, gcc-internal-format
@@ -61139,11 +61048,6 @@ msgstr "在此声明"
 #, gcc-internal-format
 msgid "%qD redeclared with different access"
 msgstr "%qD重声明时有不同的可访问性"
-
-#: cp/parser.cc:33837
-#, fuzzy, gcc-internal-format
-msgid "in C++98 %<template%> (as a disambiguator) is only allowed within templates"
-msgstr "用作消歧义的%<template%>只能用于模板内"
 
 #: cp/parser.cc:34086
 #, gcc-internal-format
@@ -61482,11 +61386,6 @@ msgstr "  从%q+#D的定义"
 msgid "specialization %qT after instantiation %qT"
 msgstr "%qT的实例化在%qT的特例化之后"
 
-#: cp/pt.cc:1159
-#, fuzzy, gcc-internal-format
-msgid "template specialization of %qD not allowed by ISO C++"
-msgstr "友元模板特例化%qD中不允许出现默认参数"
-
 #: cp/pt.cc:1624
 #, gcc-internal-format
 msgid "specialization of %qD after instantiation"
@@ -61624,12 +61523,12 @@ msgid "%qD is not a template function"
 msgstr "%qD不是一个模板函数"
 
 #. From [temp.expl.spec]:
-#. 
+#.
 #. If such an explicit specialization for the member
 #. of a class template names an implicitly-declared
 #. special member function (clause _special_), the
 #. program is ill-formed.
-#. 
+#.
 #. Similar language is found in [temp.explicit].
 #: cp/pt.cc:3101
 #, gcc-internal-format
@@ -61844,7 +61743,7 @@ msgid "member template %qD may not have virt-specifiers"
 msgstr "非成员函数%qD不能拥有 cv 限定符"
 
 #. [basic.stc.dynamic.allocation]
-#. 
+#.
 #. An allocation function can be a function
 #. template. ... Template allocation functions shall
 #. have two or more parameters.
@@ -62072,12 +61971,6 @@ msgstr "给%qD的模板实参不匹配原先的模板%qD"
 #, gcc-internal-format
 msgid "%qE is not a valid template argument of type %qT because %qE is not a variable"
 msgstr "%qE不是类型%qT的有效模板实参，因为%qE不是一个变量"
-
-#: cp/pt.cc:7123
-#, fuzzy, gcc-internal-format
-#| msgid "%qE is not a valid template argument of type %qT because %qD does not have external linkage"
-msgid "%qE is not a valid template argument of type %qT in C++98 because %qD does not have external linkage"
-msgstr "%qE不是类型%qT的有效模板实参，因为函数%qD没有外部链接"
 
 #: cp/pt.cc:7133
 #, fuzzy, gcc-internal-format
@@ -62641,7 +62534,7 @@ msgid "exception specification of %qD depends on itself"
 msgstr "在初次使用后显式特例化%qD"
 
 #. [temp.explicit]
-#. 
+#.
 #. The definition of a non-exported function template, a
 #. non-exported member function template, or a non-exported
 #. member function or static data member of a class template
@@ -63668,11 +63561,6 @@ msgstr "只能为类定义应用%qE属性"
 msgid "%qE attribute takes no arguments"
 msgstr "%qE属性需要带有名实参的原型"
 
-#: cp/tree.cc:4978
-#, fuzzy, gcc-internal-format
-msgid "ISO C++ %qE attribute does not apply to functions; treating as %<[[gnu::%E]]%>"
-msgstr "不能向类型添加属性%qE"
-
 #: cp/tree.cc:5041
 #, fuzzy, gcc-internal-format
 #| msgid "requested init_priority is not an integer constant"
@@ -63871,11 +63759,6 @@ msgstr "对非静态成员函数%qD的使用无效"
 msgid "taking address of temporary array"
 msgstr "取临时变量的地址"
 
-#: cp/typeck.cc:2571
-#, fuzzy, gcc-internal-format
-msgid "ISO C++ forbids converting a string constant to %qT"
-msgstr "已弃用从字符串常量到%qT的转换"
-
 #: cp/typeck.cc:2575
 #, gcc-internal-format
 msgid "deprecated conversion from string constant to %qT"
@@ -63916,12 +63799,6 @@ msgstr "被析构的类型是%qT，但析构函数却使用了%qT"
 #, gcc-internal-format
 msgid "field %q#D can be accessed via %q#D"
 msgstr ""
-
-#. No hint.
-#: cp/typeck.cc:3125
-#, fuzzy, gcc-internal-format
-msgid "%q#T has no member named %qE"
-msgstr "%qT没有名为%qE的成员"
 
 #: cp/typeck.cc:3148
 #, fuzzy, gcc-internal-format
@@ -64872,21 +64749,11 @@ msgstr "使用了构造函数的语法，但没有为类型%qT声明构造函数
 msgid "%<constinit%> variable %qD does not have a constant initializer"
 msgstr "非静态数据成员%qD具有 Java 类类型"
 
-#: cp/typeck2.cc:1066
-#, fuzzy
-msgid "narrowing conversion of %qE from %qH to %qI is ill-formed in C++11"
-msgstr "在 {} 内将%qE从%qT转换为较窄的类型%qT"
-
 #: cp/typeck2.cc:1078 cp/typeck2.cc:1092
 #, fuzzy
 #| msgid "narrowing conversion of %qE from %qT to %qT inside { }"
 msgid "narrowing conversion of %qE from %qH to %qI"
 msgstr "在 {} 内将%qE从%qT转换为较窄的类型%qT"
-
-#: cp/typeck2.cc:1081
-#, fuzzy, gcc-internal-format
-msgid " the expression has a constant value but is not a C++ constant-expression"
-msgstr "位段%qs的宽度不是一个整数常量表达式"
 
 #: cp/typeck2.cc:1247
 #, fuzzy, gcc-internal-format
@@ -64984,11 +64851,6 @@ msgstr "生成非类类型%qT的成员函数指针"
 #: cp/typeck2.cc:2285
 #, fuzzy, gcc-internal-format
 msgid "pointer-to-member-function type %qT requires an lvalue"
-msgstr "生成非类类型%qT的成员函数指针"
-
-#: cp/typeck2.cc:2293
-#, fuzzy, gcc-internal-format
-msgid "pointer-to-member-function type %qT requires an lvalue before C++20"
 msgstr "生成非类类型%qT的成员函数指针"
 
 #: cp/typeck2.cc:2334
@@ -79284,26 +79146,10 @@ msgstr "%4$L处 COMMON‘%3$s’中‘%2$s’之前需要填充 %1$d 字节; 重
 msgid "Padding of %d bytes required before %qs in COMMON at %L; reorder elements or use %<-fno-align-commons%>"
 msgstr "%3$L处 COMMON 中‘%2$s’之前需要填充 %1$d 字节; 重排序元素或使用 -fno-align-commons"
 
-#: fortran/trans-common.cc:1277
-#, fuzzy, gcc-internal-format
-#| msgid "COMMON '%s' at %L does not exist"
-msgid "COMMON %qs at %L does not exist"
-msgstr "%2$L处的 COMMON‘%1$s’并不存在"
-
-#: fortran/trans-common.cc:1286
-#, fuzzy, gcc-internal-format
-msgid "COMMON %qs at %L requires %d bytes of padding; reorder elements or use %<-fno-align-commons%>"
-msgstr "%2$L处的 COMMON‘%1$s’需要 %3$d 字节填充在开始处；重排序元素或使用 -fno-align-commons"
-
 #: fortran/trans-common.cc:1291
 #, fuzzy, gcc-internal-format
 msgid "COMMON at %L requires %d bytes of padding; reorder elements or use %<-fno-align-commons%>"
 msgstr "%L处的 COMMON 需要 %d 字节填充在开始处；重排序元素或使用 -fno-align-commons"
-
-#: fortran/trans-const.cc:336
-#, gcc-internal-format, gfc-internal-format
-msgid "Assigning value other than 0 or 1 to LOGICAL has undefined result at %L"
-msgstr "%L处向 LOGICAL 赋 0 或 1 以外的值有未定义的结果"
 
 #: fortran/trans-const.cc:402
 #, gcc-internal-format, gfc-internal-format
@@ -79320,11 +79166,6 @@ msgstr ""
 msgid "intrinsic variable which isn't a procedure"
 msgstr "内建函数变量不是一个过程"
 
-#: fortran/trans-decl.cc:4504 fortran/trans-decl.cc:7732
-#, fuzzy, gcc-internal-format
-msgid "Return value of function %qs at %L not set"
-msgstr "%2$L处函数‘%1$s’的返回值没有设置"
-
 #: fortran/trans-decl.cc:4992
 #, fuzzy, gcc-internal-format
 msgid "Deferred type parameter not yet supported"
@@ -79334,11 +79175,6 @@ msgstr "%L处指针赋值时参数种别类型不同"
 #, fuzzy, gcc-internal-format
 msgid "backend decl for module variable %qs already exists"
 msgstr "模块变量 %s 的后端声明已存在"
-
-#: fortran/trans-decl.cc:5238
-#, fuzzy, gcc-internal-format
-msgid "Unused PRIVATE module variable %qs declared at %L"
-msgstr "%2$L处声明了未使用的变量‘%1$s’"
 
 #: fortran/trans-decl.cc:5863
 #, fuzzy, gcc-internal-format
@@ -79888,11 +79724,6 @@ msgstr "%qD已定义过"
 #, gcc-internal-format
 msgid "previously defined here"
 msgstr "以前在此定义过"
-
-#: lto/lto-symtab.cc:720
-#, fuzzy, gcc-internal-format
-msgid "%qD violates the C++ One Definition Rule"
-msgstr "先前的定义在这里"
 
 #: lto/lto-symtab.cc:726
 #, gcc-internal-format
